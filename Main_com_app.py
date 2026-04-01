@@ -35,13 +35,13 @@ class Documento(Base):
         data_validade_str = self.data_de_validade.strftime("%d/%m/%Y") if self.data_de_validade else "—"
 
         return (
-            f"**Documento ID:** {self.id}  \n"
+            f"**ID do documento:** {self.id}  \n"
             f"**Tipo de documento:** {self.tipodoc}  \n"
             f"**N.º documento:** {self.ndocumento}  \n"
             f"**Titular:** {self.titular}  \n"
             f"**Data de emissão:** {data_emissao_str}  \n"
             f"**Data de validade:** {data_validade_str}  \n"
-            f"**Pessoa coletiva emissora:** '{self.pessoa_col_emissora}  \n"
+            f"**Pessoa coletiva emissora:** {self.pessoa_col_emissora}  \n"
             f"**Local de emissão:** {self.local_de_emissao}"
         )
 
@@ -69,9 +69,8 @@ class Morada(Base):
         )
 
     def repr_markdown(self):
-        """Retorna uma versão formatada em Markdown da morada para exibição no Streamlit."""
         return (
-            f"**Morada ID:** {self.id}  \n"
+            f"**ID da Morada:** {self.id}  \n"
             f"**Tipo de via:** {self.tipo_de_via}  \n"
             f"**Nome de via:** {self.nome_de_via}  \n"
             f"**Nº Porta:** {self.numero_de_porta}  \n"
@@ -95,11 +94,10 @@ class Contato(Base):
         return f"\nContato ID: {self.id} \nTipo: {self.tipo} \nContacto:{self.contacto}"
 
     def repr_markdown(self):
-        """Retorna uma versão formatada em Markdown do contato para exibição no Streamlit."""
         return (
-            f"**Contato ID:** {self.id}  \n"
+            f"**ID do Contato:** {self.id}  \n"
             f"**Tipo:** {self.tipo}  \n"
-            f"**Contacto:** {self.contacto}"
+            f"**Contato:** {self.contacto}"
         )
 
 
@@ -122,7 +120,7 @@ def inserir_documento_st():
         data_validade = st.date_input("Data de validade", format="DD/MM/YYYY")
         pessoa_emissora = st.text_input("Pessoa coletiva emissora")
         local_emissao = st.text_input("Local de emissão")
-        submit = st.form_submit_button("🔄 Guardar")
+        submit = st.form_submit_button("💾 Guardar")
 
     if submit:
         novo_doc = Documento(
@@ -200,16 +198,15 @@ def atualizar_documento_st():
             col1, col2 = st.columns(2)
             with col1:
                 if campo_db == 'ndocumento':
-                    novo_valor = st.number_input(
+                    novo_valor = st.text_input(
                         "Novo valor",
-                        value=int(valor_atual) if valor_atual else 1,
-                        step=1
-                    )
+                        value=str(valor_atual or ""))
                 elif 'data' in campo_db:
                     novo_valor = st.date_input(
                         "Novo valor",
                         value=valor_atual or datetime.date.today(),
-                        format="DD/MM/YYYY")
+                        format="DD/MM/YYYY"
+                    )
                 else:
                     novo_valor = st.text_input(
                         "Novo valor",
@@ -253,7 +250,7 @@ def atualizar_documento_st():
                 st.success(f"✅ {len(resultados)} ocorrências encontradas!")
                 for d_id, val, friendly, novo_val in resultados:
                     st.markdown(
-                        f"ID {d_id} - Valor procurado: **{val}** -> alterar **'{friendly}'** por: **{novo_val}**")
+                        f"ID {d_id} - Valor encontrado: **{val}** -> alterar **'{friendly}'** por: **{novo_val}**")
             else:
                 st.info("❌ Nenhuma ocorrência encontrada.")
 
@@ -302,7 +299,7 @@ def inserir_morada_st():
         with col2:
             observacoes_morada = st.text_area("Observações")
 
-        submit = st.form_submit_button("Guardar", use_container_width=True)
+        submit = st.form_submit_button("💾 Guardar", use_container_width=True)
 
     if submit:
         nova_morada = Morada(
@@ -499,7 +496,7 @@ def inserir_contato_st():
     with st.form("form_contato"):
         tipo = st.selectbox("Tipo:", ["Telefone", "Email", "Outro"])
         contacto = st.text_input("Contato:")
-        submit = st.form_submit_button("Guardar")
+        submit = st.form_submit_button("💾 Guardar")
 
     if submit:
         if not contacto.strip():
@@ -568,7 +565,7 @@ def atualizar_contato_st():
 
     else:  # 🌐 MODO GLOBAL
 
-        st.info("🔍 Substitua em TODOS os contactos!")
+        st.info("Substitua em TODOS os contactos!")
 
         col1, col2, col3 = st.columns(3)
 
@@ -614,7 +611,7 @@ def atualizar_contato_st():
 
         if col1.checkbox("⚠️ Confirma que deseja prosseguir com a ação pretendida?"):
 
-            if col2.button("🚀 SUBSTITUIR TODOS", type="primary") and procurar and por:
+            if col2.button("SUBSTITUIR TODOS", type="primary") and procurar and por:
 
                 alterados = 0
 
@@ -740,36 +737,143 @@ def replace_case_insensitive(text, procurar, por):
 # ---------------------------
 
 def main():
+
+    if "tema" not in st.session_state:
+        st.session_state.tema = "dark"
+
     st.set_page_config(page_title="BD Policial SICPJ", layout="wide")
-    st.title("🛡️ Sistema de Identificação - Normalização de Dados")
+
+    # Título + botão no canto direito
+    col1, col2 = st.columns([10, 1])
+
+    with col1:
+        st.title("🛡️ Sistema de Identificação - Normalização de Dados")
+
+    with col2:
+        if st.button("🌙" if st.session_state.tema == "dark" else "☀️"):
+            st.session_state.tema = "light" if st.session_state.tema == "dark" else "dark"
+            st.rerun()
+
     st.markdown("---")
 
-    # Sidebar com navegação
-    st.sidebar.title("🔍 Operações")
-    tab1, tab2, tab3, tab4 = st.tabs(["📋 Página principal", "📊 Resumo", "💾 Exportar", "ℹ️ Info"])
+    # COR DE TEMA
 
+    if st.session_state.tema == "dark":
+        st.markdown("""
+        <style>
+        /* =========================
+           TEMA ESCURO - CONTEÚDO PRINCIPAL
+           ========================= */
+
+        /* FUNDO DO CONTEÚDO PRINCIPAL */
+        .stApp > :not(section[data-testid="stSidebar"]) {
+            background-color: #0e1117 !important;
+            color: white !important;
+        }
+
+        /* LABELS DE TODOS OS WIDGETS (EXCETO SIDEBAR) */
+        .stApp > :not(section[data-testid="stSidebar"])) label,
+        .stApp > :not(section[data-testid="stSidebar"])) .stMarkdownContainer label,
+        .stApp > :not(section[data-testid="stSidebar"])) div[data-testid$="-label"] {
+            color: white !important;
+        }
+
+        /* INPUTS / TEXTAREA - texto escuro, fundo claro */
+        input, textarea {
+            color: black !important;
+            background-color: white !important;
+        }
+
+        /* RADIO BUTTONS - texto escuro, fundo padrão */
+        div[role="radiogroup"] label {
+            color: black !important;
+        }
+
+        /* SELECTBOX - apenas a label branca, dropdown texto escuro */
+        div[data-baseweb="select"] > label {
+            color: white !important;
+        }
+        div[data-baseweb="select"] span {
+            color: white !important;
+        }
+
+        /* TABS - texto escuro */
+        button[role="tab"] {
+            color: white !important;
+        }
+
+        /* EXPANDERS */
+        .stApp > :not(section[data-testid="stSidebar"])) details {
+            background-color: #1c1e26 !important;
+            border: 1px solid #444 !important;
+            border-radius: 8px !important;
+        }
+        .stApp > :not(section[data-testid="stSidebar"])) summary {
+            color: white !important;
+        }
+
+        /* METRICS */
+        .stApp > :not(section[data-testid="stSidebar"])) [data-testid="stMetric"] {
+            color: white !important;
+        }
+
+        /* BOTÕES */
+        .stApp > :not(section[data-testid="stSidebar"])) button {
+            color: white !important;
+        }
+
+        </style>
+        """, unsafe_allow_html=True)
+    else:
+        st.markdown("<style></style>", unsafe_allow_html=True)
+
+    # =========================
+    # 📌 SIDEBAR
+    # =========================
+    st.sidebar.title("Operações")
+
+    Objecto_elementar = st.sidebar.selectbox(
+        "Objecto elementar",
+        ["Documento", "Morada", "Contato"],
+        key="ent"
+    )
+
+    acao = st.sidebar.radio(
+        "Ação",
+        ["Inserir", "Listar", "Atualizar"]
+    )
+
+    # =========================
+    # 📑 TABS
+    # =========================
+    tab1, tab2, tab3, tab4 = st.tabs([
+        "📋 Página principal",
+        "📊 Resumo",
+        "💾 Exportar",
+        "ℹ️ Info"
+    ])
+
+    # -------------------------
+    # 📋 PRINCIPAL
+    # -------------------------
     with tab1:
-        col1, col2 = st.columns(2)
-        with col1:
-            Objecto_elementar  = st.selectbox("Objecto elementar ", ["Documento", "Morada", "Contato"], key="ent")
-        with col2:
-            acao = st.radio("Ação", ["Inserir", "Listar", "Atualizar"])
-
-        if Objecto_elementar  == "Documento":
+        if Objecto_elementar == "Documento":
             if acao == "Inserir":
                 inserir_documento_st()
             elif acao == "Listar":
                 listar_documento_st()
             elif acao == "Atualizar":
                 atualizar_documento_st()
-        elif Objecto_elementar  == "Morada":
+
+        elif Objecto_elementar == "Morada":
             if acao == "Inserir":
                 inserir_morada_st()
             elif acao == "Listar":
                 listar_moradas_st()
             elif acao == "Atualizar":
                 atualizar_morada_st()
-        else:  # Contato
+
+        else:
             if acao == "Inserir":
                 inserir_contato_st()
             elif acao == "Listar":
@@ -777,39 +881,51 @@ def main():
             elif acao == "Atualizar":
                 atualizar_contato_st()
 
+    # -------------------------
+    # 📊 RESUMO
+    # -------------------------
     with tab2:
         col1, col2, col3 = st.columns(3)
+
         with col1:
             docs = len(session.query(Documento).all())
             st.metric("Documentos", docs)
+
         with col2:
             moradas = len(session.query(Morada).all())
             st.metric("Moradas", moradas)
+
         with col3:
             contatos = len(session.query(Contato).all())
             st.metric("Contactos", contatos)
 
+    # -------------------------
+    # 💾 EXPORTAR
+    # -------------------------
     with tab3:
         st.subheader("Exportar para BD Policial")
+
         if st.button("🚨 Gerar Exportação SICPJ", type="primary", use_container_width=True):
             exportar_bd_policial()
 
+    # -------------------------
+    # ℹ️ INFO
+    # -------------------------
     with tab4:
         st.markdown("""
         ### Como usar:
-        1. **Introduza/normalize** os dados nas abas da página principal
-        2. **O total** de cada objeto elementar encontra-se na aba "Resumo"
-        3. **Para exportar** vá a aba "Exportação" e clique em "🚨 Gerar Exportação SICPJ"
-        4. **Descarregue** `bd_policial_sicpj.sql`
-        5. **Execute** o ficheiro SQL
+        1. **Introduza/normalize** os dados na página principal  
+        2. Consulte o total na aba **Resumo**  
+        3. Vá a **Exportar** e clique em "🚨 Gerar Exportação SICPJ"  
+        4. Descarregue `bd_policial_sicpj.sql`  
+        5. Execute o ficheiro SQL  
 
-        **O ficheiro gerado contém:**
-        - CREATE TABLE para as 3 tabelas
-        - INSERT com **todos** os dados normalizados
-        - Estrutura pronta para SICPJ/BD policial
+        **Inclui:**
+        - CREATE TABLE  
+        - INSERT com todos os dados  
+        - Estrutura pronta para BD policial  
         """)
 
 
 if __name__ == "__main__":
     main()
-
